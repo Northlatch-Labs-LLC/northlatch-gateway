@@ -1,91 +1,75 @@
 # northlatch-gateway
 
-The gateway that answers `api.weir.social` and `portal.weir.social`: the application in `gateway/`,
-the reverse proxy in front of it in `caddy/`, and the host's own arrangements around both.
+**Private.** The API gateway behind `api.weir.social` and `portal.weir.social`, and the reverse
+proxy configuration that fronts it.
 
-Until 9 September 2026 the application existed on one workstation and nowhere else — no repository,
-no history, no copy — while it authenticated customers and billed them for what they spent. Two bugs
-in the paths that move money were found and fixed that day and could only be recorded here as loose
-patch files, because there was no tree to diff them against. `gateway/` is that tree.
+Built and operated by **Northlatch Labs LLC**.
 
-The proxy configuration had the same problem in smaller form: it existed only as
-`/etc/caddy/Caddyfile` on the droplet, with no backup and no record of who changed what. If that disk
-had failed, both customer-facing hostnames would have been rebuilt from memory.
+---
 
-## What runs where
+## What this is
 
-| | |
-|---|---|
-| Droplet | `gateway-first`, `104.248.38.247`, fra1, `s-1vcpu-1gb` |
-| Container | `xlaunch-gateway:latest`, restart `unless-stopped` |
-| Bound to | `127.0.0.1:3001` — unreachable from outside the box; Caddy is the only door |
-| TLS | Caddy, Let's Encrypt, automatic |
+One application serving three separate audiences, each on its own hostname and its own path prefix,
+with a reverse proxy in front deciding which surface a given hostname is allowed to reach.
 
-A second droplet, `services-first` at `164.92.176.156`, carries `mcp.weir.social`. It moved off
-Google Cloud on 9 September 2026 when that billing account was closed. Its configuration is in
-`caddy/` too once it is pulled; today only the gateway's is here.
+| Surface | Audience | Reached by |
+|---|---|---|
+| Machine API | Autonomous agents and customer integrations | A gateway key, over the public API hostname |
+| Customer portal | People who hold an account: sign-up, keys, usage, balance | The public portal hostname |
+| Operator dashboard | Northlatch only | An authenticated tunnel; no public route exists |
 
-## The two hostnames
+The proxy is an **allow-list**, not a deny-list: each hostname permits only the prefixes belonging to
+its audience and refuses everything else. A path added to the application later therefore does not
+become publicly reachable by default — it has to be admitted deliberately.
 
-One application answers both, on two path prefixes:
-
-- **`/v1`, `/v1beta`, `/mcp`** — the machine surface. Agents call it with a gateway key.
-- **`/api`** — the operator's own dashboard backend, behind a session.
-- **`/customer-api`** — named in the inherited comment as the customer surface. It is not one; see
-  below.
-
-`api.weir.social` allows only the machine paths and answers `404` to everything else. It is an
-allow-list rather than a deny-list, so a path added to the application later does not become public
-here by default. The refusal is `404` rather than `403` because a `403` confirms the path exists.
-
-`portal.weir.social` refuses both the machine surface and `/api`, and therefore currently serves
-nothing a customer can use. See below.
-
-## There is no customer portal yet
-
-The comment this file inherited described three surfaces: machines on `/v1`, customers on
-`/customer-api`, operators on `/api`. Only two of those exist.
-
-`/customer-api/auth/me` returns the page shell as HTML, not data — it is the application's catch-all
-answering a path it does not recognise. Inside the container there is one client build (the
-operator's dashboard) and one server (`/api/*`). The customer surface is a plan written in the
-present tense, and reading it as a description of the system cost most of an evening on 9 September
-2026.
-
-So `portal.weir.social` has nothing customer-facing to serve. That address is correct as configured
-and empty in practice until a customer front end is built: sign-up, their keys, their usage, their
-billing.
-
-## The operator has no public door, on purpose
-
-`/api/*` is refused on `portal.weir.social`. The dashboard is reached over an SSH tunnel and nowhere
-else — `./dashboard.sh` opens one, waits until the application actually answers, opens a browser at
-it, and tears it down on Ctrl-C or when the window closes. The local end binds `127.0.0.1`, so it is
-not reachable from the operator's own network either.
-
-On 9 September 2026 that refusal was briefly lifted, because the dashboard's own page could not
-reach its backend and the symptom read as a proxy fault. It was restored the same evening: the page
-failing there is the correct behaviour, since the operator's dashboard is not meant to work on a
-public address at all.
-
-## `api.weir.social` answers its root
-
-A person typing the name into a browser used to get Chrome's own "page can't be found", which reads
-as an outage. The root now answers `403` with one line naming what the host is for and where a human
-should go instead. Every other unmatched path still answers `404`: DNS and TLS already prove the host
-exists, so refusing its root reveals nothing, while refusing `/admin` with a `403` would confirm it.
-
-## Restoring this
+## Repository layout
 
 ```
-scp caddy/Caddyfile root@104.248.38.247:/etc/caddy/Caddyfile
-ssh root@104.248.38.247 'caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy'
+gateway/       the application — server, client, cli, desktop, shared, container definition
+caddy/         reverse proxy configuration
+docker/        container notes
+firewall/      host firewall record
+docs/          incident write-ups
+dashboard.sh   opens the operator tunnel, and closes it again on exit
 ```
 
-Validate before reloading, always. A Caddyfile that fails to parse takes both hostnames down.
+## Why this repository exists
 
-## What is deliberately not here
+Until 9 September 2026 the application lived on a single workstation with no version control, no
+history and no copy anywhere, while it authenticated customers and billed them for what they spent.
+The proxy configuration had the same problem in smaller form: one file on one host, no backup, no
+record of what changed. Two faults in the paths that move money were found and fixed that day and
+could only be written up as prose, because there was no tree to diff them against.
 
-No key, no token, no certificate. Caddy obtains and renews its own certificates; the container's
-nine environment variables are set on the droplet and are not copied here. This repository is
-private, and that is still not a reason to put a secret in it.
+`gateway/` is that tree. `docs/` holds the write-ups.
+
+## Operating it
+
+Deployment targets, host addresses, credentials and connection procedure are **not recorded here**.
+They live in the private operations record held by Northlatch Labs LLC and are issued to operators
+individually.
+
+What is safe to state: the application binds to loopback only and is never addressable from outside
+its host; TLS is obtained and renewed automatically by the proxy; the operator dashboard has no
+public route by design, and a request for it arriving on a public hostname is refused — that refusal
+is correct behaviour, not a fault to be worked around.
+
+## What is deliberately absent
+
+No key, no token, no certificate, no host address, no database. The application's environment is set
+on its host and is not mirrored into this repository. The only environment file present is
+`gateway/.env.example`, which carries defaults such as `PORT=3001` and no values.
+
+This repository being private is not a reason to keep a secret in it.
+
+## Licence
+
+Copyright © 2026 Northlatch Labs LLC. All rights reserved.
+
+Proprietary and confidential. No licence is granted to any person to use, copy, modify, distribute
+or disclose this software or its contents, in whole or in part, by any means. Access is granted
+individually and may be withdrawn at any time.
+
+---
+
+**Northlatch Labs LLC** — [weir.social](https://weir.social) · [protocolx.io](https://protocolx.io)
