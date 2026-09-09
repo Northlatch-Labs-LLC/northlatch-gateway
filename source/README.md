@@ -79,3 +79,51 @@ is ten seconds after boot and every sixty thereafter.
 
 `billing_sui_usd_rate` is `1`. A customer paying 1 SUI is credited one dollar. That is a setting, not
 a fault in this code, and it is the operator's to price.
+
+---
+
+# The rate that could not be a fraction
+
+Two days after the watcher lost a payment, the operator could not price SUI. The field took `1` or
+`0` and nothing between, and SUI trades at $0.81.
+
+## What happened
+
+Both rate boxes in the billing settings were controlled inputs whose displayed value was recomputed
+from the number on every keystroke:
+
+```tsx
+value={String(value.suiUsdRate)}
+onChange={(e) => setDraft({ ...draft, suiUsdRate: Number(e.target.value) || 0 })}
+```
+
+Type `3`, and the box shows `3`. Type `.`, and `Number("3.")` is `3`, which renders as `3` — the
+decimal point was deleted at the instant it was typed. No fractional rate could be entered at all.
+The server had never been the problem: its schema is `z.number()`, and it would have accepted `0.81`
+any day.
+
+The `|| 0` was the quieter half. Clearing the box gave `Number("")` → `0` → falsy → `0`, so an
+operator who selected-all before retyping had, for that keystroke, set the rate to zero — and
+`usdMicrosFor` treats a zero rate as *record the payment, credit nothing*. A cleared text box could
+have turned every subsequent SUI payment into a free deposit.
+
+## What changed
+
+The two rates are now held as the operator's own text while they are being typed, and parsed only
+when what is in the box is actually a number. An empty or half-typed entry (`""`, `"3."`) leaves the
+stored rate untouched rather than resetting it to zero. Saving and cancelling both return the boxes
+to the server's numbers.
+
+Text is what a person types; the number is what is saved. They are not the same thing, and a
+half-typed number is not a number yet.
+
+## Confirmed by use
+
+The operator set `billing_sui_usd_rate = 0.67` within minutes of the deploy — a value that could not
+have been entered before it.
+
+## Still open
+
+The SUI rate is static. Nothing updates it, so it drifts as the market moves and every payment is
+credited at whatever was last typed. A payment already credited keeps the rate it was credited at:
+the 1 SUI credited at `1` stays $1.00 although it was worth about $0.81.
