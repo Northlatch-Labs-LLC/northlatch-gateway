@@ -15,7 +15,14 @@ api.weir.social {
 	handle @machine {
 		reverse_proxy 127.0.0.1:3001
 	}
-	# 404, not 403: a refusal that does not confirm the path exists.
+	# The root says what this host is for. A person who types the name into a browser used to get
+	# Chrome's own "page can't be found", which reads as an outage rather than as a machine-only
+	# host. 403 here confirms nothing: DNS and TLS already prove the host exists, so refusing its
+	# root reveals nothing a visitor did not already know.
+	handle / {
+		respond "api.weir.social is the machine API. The surface is /v1. Humans want portal.weir.social." 403
+	}
+	# Everything else stays 404: a refusal that does not confirm the path exists.
 	handle {
 		respond 404
 	}
@@ -36,21 +43,21 @@ api.weir.social {
 # build's to choose, and an allow-list would break on the next hashed filename.
 # ---------------------------------------------------------------------------
 portal.weir.social {
-	# The portal is a single-page app: its UI and its own backend share this origin, so /api/*
-	# must reach the app. Blocking it here answered 404 to every call the page makes about
-	# itself, and the page reported it as "cannot reach the server".
+	# Customers only.
 	#
-	# The machine surface stays refused. /v1, /v1beta and /mcp belong to api.weir.social only,
-	# and 404 rather than 403 so a refusal does not confirm the path exists.
-	@machine path /v1 /v1/* /v1beta /v1beta/* /mcp /mcp/*
-	handle @machine {
+	# The operator's dashboard is NOT served here. It reaches its backend over an SSH tunnel to
+	# 127.0.0.1:3001, which is where the application listens and the only place it is reachable
+	# from. /api/* is that operator backend and is refused on this public hostname.
+	#
+	# /v1, /v1beta and /mcp are the machine surface and belong to api.weir.social alone.
+	#
+	# 404 rather than 403: a refusal that does not confirm the path exists.
+	@blocked path /api /api/* /v1 /v1/* /v1beta /v1beta/* /mcp /mcp/*
+	handle @blocked {
 		respond 404
 	}
 	handle {
 		reverse_proxy 127.0.0.1:3001
 	}
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		-Server
-	}
+
 }

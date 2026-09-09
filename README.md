@@ -33,21 +33,39 @@ here by default. The refusal is `404` rather than `403` because a `403` confirms
 
 `portal.weir.social` serves the dashboard and refuses the machine surface.
 
-## The change made on 9 September 2026
+## There is no customer portal yet
 
-`portal.weir.social` refused `/api/*`. The page installed there calls `/api/…` 145 times, so every
-request it made about itself was answered `404` by the proxy and the page reported *"Can't reach the
-server."*
+The comment this file inherited described three surfaces: machines on `/v1`, customers on
+`/customer-api`, operators on `/api`. Only two of those exist.
 
-`/api/*` now reaches the application on that hostname. The machine surface stays refused there.
+`/customer-api/auth/me` returns the page shell as HTML, not data — it is the application's catch-all
+answering a path it does not recognise. Inside the container there is one client build (the
+operator's dashboard) and one server (`/api/*`). The customer surface is a plan written in the
+present tense, and reading it as a description of the system cost most of an evening on 9 September
+2026.
 
-**This does not expose anything.** Every `/api` path answers `401` without an operator session; the
-authentication is the control, and hiding the path was a weaker second layer on top of it.
+So `portal.weir.social` has nothing customer-facing to serve. That address is correct as configured
+and empty in practice until a customer front end is built: sign-up, their keys, their usage, their
+billing.
 
-**The real defect is upstream and is not fixed here:** the build installed at `portal.weir.social`
-is the operator's dashboard, and the customer build — the one that would call `/customer-api` — is
-what belongs at that address. Until that is deployed, the operator logs into their own dashboard
-there, which works.
+## The operator has no public door, on purpose
+
+`/api/*` is refused on `portal.weir.social`. The dashboard is reached over an SSH tunnel and nowhere
+else — `./dashboard.sh` opens one, waits until the application actually answers, opens a browser at
+it, and tears it down on Ctrl-C or when the window closes. The local end binds `127.0.0.1`, so it is
+not reachable from the operator's own network either.
+
+On 9 September 2026 that refusal was briefly lifted, because the dashboard's own page could not
+reach its backend and the symptom read as a proxy fault. It was restored the same evening: the page
+failing there is the correct behaviour, since the operator's dashboard is not meant to work on a
+public address at all.
+
+## `api.weir.social` answers its root
+
+A person typing the name into a browser used to get Chrome's own "page can't be found", which reads
+as an outage. The root now answers `403` with one line naming what the host is for and where a human
+should go instead. Every other unmatched path still answers `404`: DNS and TLS already prove the host
+exists, so refusing its root reveals nothing, while refusing `/admin` with a `403` would confirm it.
 
 ## Restoring this
 
