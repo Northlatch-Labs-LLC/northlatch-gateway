@@ -1,6 +1,21 @@
-# Nothing with a value in it. The container's environment is set on the droplet and stays there.
-*.env
-.env*
-*.key
-*.pem
 .DS_Store
+
+# The application's own exclusions, applied from the repository root so that a
+# copy of the tree into gateway/ cannot bring them in.
+gateway/**/node_modules/
+gateway/**/dist/
+gateway/server/data/
+gateway/data/
+gateway/**/*.db
+gateway/**/*.db-wal
+gateway/**/*.db-shm
+gateway/**/*.bak
+gateway/**/.encryption-key
+gateway/.env
+gateway/.env.local
+gateway/**/*.tsbuildinfo
+
+# Private, and named in the application's own .gitignore as never committed.
+gateway/monetization/
+gateway/deploy-pi.sh
+gateway/update-hermes.sh

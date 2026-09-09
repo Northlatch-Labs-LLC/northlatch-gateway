@@ -1,10 +1,16 @@
 # northlatch-gateway
 
-The reverse proxy in front of `api.weir.social` and `portal.weir.social`.
+The gateway that answers `api.weir.social` and `portal.weir.social`: the application in `gateway/`,
+the reverse proxy in front of it in `caddy/`, and the host's own arrangements around both.
 
-Until 9 September 2026 this configuration existed in exactly one place: `/etc/caddy/Caddyfile` on
-the droplet. No backup, no history, no record of who changed what. If that disk had failed, both
-customer-facing hostnames would have had to be rebuilt from memory. This repository is that record.
+Until 9 September 2026 the application existed on one workstation and nowhere else — no repository,
+no history, no copy — while it authenticated customers and billed them for what they spent. Two bugs
+in the paths that move money were found and fixed that day and could only be recorded here as loose
+patch files, because there was no tree to diff them against. `gateway/` is that tree.
+
+The proxy configuration had the same problem in smaller form: it existed only as
+`/etc/caddy/Caddyfile` on the droplet, with no backup and no record of who changed what. If that disk
+had failed, both customer-facing hostnames would have been rebuilt from memory.
 
 ## What runs where
 
