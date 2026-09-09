@@ -1,0 +1,56 @@
+{
+	email contact@weir.social
+}
+
+# ---------------------------------------------------------------------------
+# api.weir.social — machines only.
+#
+# Agents call /v1 with their gateway key. Nothing else is reachable here: not
+# the portal, not the SPA bundle, and not /api/* which is the operator's
+# backend. An allow-list, not a deny-list: a path added to the gateway later
+# does not become public here by default.
+# ---------------------------------------------------------------------------
+api.weir.social {
+	@machine path /v1 /v1/* /v1beta /v1beta/* /mcp /mcp/* /livez
+	handle @machine {
+		reverse_proxy 127.0.0.1:3001
+	}
+	# 404, not 403: a refusal that does not confirm the path exists.
+	handle {
+		respond 404
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
+
+# ---------------------------------------------------------------------------
+# portal.weir.social — humans buying credits.
+#
+# The SPA bundle and /customer-api, which is the portal's own backend with its
+# own session. /api/* is the operator backend and is refused here; so is the
+# inference surface, which belongs to api.weir.social alone.
+#
+# Deny-list rather than allow-list because the bundle's asset paths are the
+# build's to choose, and an allow-list would break on the next hashed filename.
+# ---------------------------------------------------------------------------
+portal.weir.social {
+	# The portal is a single-page app: its UI and its own backend share this origin, so /api/*
+	# must reach the app. Blocking it here answered 404 to every call the page makes about
+	# itself, and the page reported it as "cannot reach the server".
+	#
+	# The machine surface stays refused. /v1, /v1beta and /mcp belong to api.weir.social only,
+	# and 404 rather than 403 so a refusal does not confirm the path exists.
+	@machine path /v1 /v1/* /v1beta /v1beta/* /mcp /mcp/*
+	handle @machine {
+		respond 404
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3001
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

@@ -1,0 +1,4 @@
+image: xlaunch-gateway:latest
+restart: unless-stopped
+ports: map[3001/tcp:[{127.0.0.1 3001}]]
+env-count: 9

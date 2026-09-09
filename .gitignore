@@ -1,0 +1,6 @@
+# Nothing with a value in it. The container's environment is set on the droplet and stays there.
+*.env
+.env*
+*.key
+*.pem
+.DS_Store
