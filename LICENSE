@@ -1,0 +1,17 @@
+Copyright (c) 2026 Northlatch Labs LLC. All rights reserved.
+
+PROPRIETARY AND CONFIDENTIAL — NO LICENCE IS GRANTED.
+
+This repository contains the API gateway operated by Northlatch Labs LLC, together with the
+reverse proxy configuration in front of it. It is private. Access is granted to named individuals
+for the purposes of their work and may be withdrawn at any time without notice.
+
+No right to use, copy, modify, merge, publish, distribute, sublicense or sell any part of this
+software, in whole or in part, is granted. Access to this repository grants no licence, express or
+implied, and confers no ownership of any kind.
+
+Its contents, including the design of its interfaces, are confidential information of Northlatch
+Labs LLC. They may not be disclosed to any third party, reproduced outside this repository, or used
+for any purpose other than operating this system on behalf of Northlatch Labs LLC.
+
+For licensing enquiries, contact Northlatch Labs LLC.
