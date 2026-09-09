@@ -25,13 +25,15 @@ One application answers both, on two path prefixes:
 
 - **`/v1`, `/v1beta`, `/mcp`** — the machine surface. Agents call it with a gateway key.
 - **`/api`** — the operator's own dashboard backend, behind a session.
-- **`/customer-api`** — the customer surface, behind a customer's own session.
+- **`/customer-api`** — named in the inherited comment as the customer surface. It is not one; see
+  below.
 
 `api.weir.social` allows only the machine paths and answers `404` to everything else. It is an
 allow-list rather than a deny-list, so a path added to the application later does not become public
 here by default. The refusal is `404` rather than `403` because a `403` confirms the path exists.
 
-`portal.weir.social` serves the dashboard and refuses the machine surface.
+`portal.weir.social` refuses both the machine surface and `/api`, and therefore currently serves
+nothing a customer can use. See below.
 
 ## There is no customer portal yet
 
