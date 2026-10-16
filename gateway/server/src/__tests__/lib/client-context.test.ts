@@ -25,7 +25,7 @@ describe('clientContextMiddleware', () => {
 
   it('captures the socket peer address and user agent', () => {
     const ctx = contextFor(fakeReq({ 'user-agent': 'curl/8.6.0' }, '192.168.0.42'));
-    expect(ctx).toEqual({ ip: '192.168.0.42', userAgent: 'curl/8.6.0', agent: 'unknown' });
+    expect(ctx).toEqual({ ip: '192.168.0.42', userAgent: 'curl/8.6.0', agent: 'unknown', profileId: null });
   });
 
   it('uses Express-resolved req.ip (trust-proxy chain) when available', () => {
@@ -61,10 +61,13 @@ describe('clientContextMiddleware', () => {
   it('stores nulls when REQUEST_ANALYTICS_LOG_CLIENT=false', () => {
     process.env.REQUEST_ANALYTICS_LOG_CLIENT = 'false';
     const ctx = contextFor(fakeReq({ 'user-agent': 'curl/8.6.0' }, '192.168.0.42'));
-    expect(ctx).toEqual({ ip: null, userAgent: null, agent: null });
+    // profileId is deliberately exempt: spend caps are an operator control and
+    // must survive the privacy opt-out (see ClientContext in client-context.ts).
+    // No profile key authenticated this request, so it stays null here.
+    expect(ctx).toEqual({ ip: null, userAgent: null, agent: null, profileId: null });
   });
 
   it('returns nulls outside any request scope', () => {
-    expect(getClientContext()).toEqual({ ip: null, userAgent: null, agent: null });
+    expect(getClientContext()).toEqual({ ip: null, userAgent: null, agent: null, profileId: null });
   });
 });
