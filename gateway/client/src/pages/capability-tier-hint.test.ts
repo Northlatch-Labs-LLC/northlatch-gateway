@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 // (custom-model-seed.ts, #488). The reworded tooltip drops the score claim
 // entirely, which is also what makes a stale locale detectable here: every
 // pre-#891 translation carried that literal "0" and none of the current ones
-// do. The first fix shipped in six locales only; these tests hold all 60.
+// do. The first fix shipped in six locales only; these tests hold every locale.
 const here = path.dirname(fileURLToPath(import.meta.url))
 const localeDir = path.join(here, '../i18n/locales')
 const scoring = readFileSync(
@@ -56,7 +56,9 @@ describe('capability-tier hint', () => {
   })
 
   it('translates both strings in every locale, distinct from the English source', () => {
-    expect(locales.length).toBeGreaterThan(50)
+    // The shipped locale set is pinned by scripts/check-i18n.mjs; hold it here
+    // too so a shrunken checkout fails loudly instead of skipping the loop.
+    expect([...locales].sort()).toEqual(['en', 'es', 'fr'])
     for (const locale of locales) {
       const strings = models(locale)
       for (const key of KEYS) {

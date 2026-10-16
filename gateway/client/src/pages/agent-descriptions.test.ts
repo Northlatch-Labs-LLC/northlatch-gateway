@@ -39,12 +39,14 @@ describe('agent card descriptions', () => {
     expect(english.crush).not.toMatch(/VS Code/)
   })
 
-  it('carries the same description ids in all 60 locales', () => {
+  it('carries the same description ids in every locale', () => {
     const expected = Object.keys(descriptions('en')).sort()
     const locales = readdirSync(localeDir)
       .filter(name => name.endsWith('.json'))
       .map(name => name.slice(0, -5))
-    expect(locales.length).toBe(60)
+    // The shipped locale set is pinned by scripts/check-i18n.mjs; hold it here
+    // too so a shrunken checkout fails loudly instead of skipping the loop.
+    expect([...locales].sort()).toEqual(['en', 'es', 'fr'])
     for (const locale of locales) {
       expect(Object.keys(descriptions(locale)).sort(), locale).toEqual(expected)
     }
