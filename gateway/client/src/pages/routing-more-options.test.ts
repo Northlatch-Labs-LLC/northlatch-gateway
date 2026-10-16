@@ -21,7 +21,9 @@ const disclosureStart = page.indexOf('{!optionsCollapsed && (')
 
 describe('routing strategy "More options" disclosure', () => {
   it('has its label in every locale', () => {
-    expect(locales.length).toBeGreaterThan(50)
+    // The shipped locale set is pinned by scripts/check-i18n.mjs; hold it here
+    // too so a shrunken checkout fails loudly instead of skipping the loop.
+    expect([...locales].sort()).toEqual(['en', 'es', 'fr'])
     for (const name of locales) {
       const dictionary = JSON.parse(readFileSync(path.join(localeDir, `${name}.json`), 'utf8'))
       expect(typeof dictionary.strategies.moreOptions, `${name} is missing strategies.moreOptions`)

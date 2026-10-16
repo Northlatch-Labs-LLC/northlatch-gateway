@@ -34,7 +34,9 @@ describe('rate-limit field hints', () => {
   })
 
   it('translates all four hints in every locale, and keeps them distinct', () => {
-    expect(locales.length).toBeGreaterThan(50)
+    // The shipped locale set is pinned by scripts/check-i18n.mjs; hold it here
+    // too so a shrunken checkout fails loudly instead of skipping the loop.
+    expect([...locales].sort()).toEqual(['en', 'es', 'fr'])
     for (const locale of locales) {
       const strings = models(locale)
       const values = FIELDS.map(field => strings[`limit${field}Hint`])

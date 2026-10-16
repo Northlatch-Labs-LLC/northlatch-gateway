@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 // The chain manager is the dashboard surface for named fallback chains
 // (#960/#895). Two things about it are easy to break by accident and are
-// pinned here: every string it renders has to exist in all 60 locales, and it
+// pinned here: every string it renders has to exist in every locale, and it
 // has to stay a secondary panel on the Fallback page rather than growing into
 // its own nav entry — one chain is all most installs ever use.
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -37,7 +37,9 @@ describe('chain manager', () => {
   it('calls only keys that exist in every locale', () => {
     expect(usedKeys.length).toBeGreaterThan(5)
     expect(usedKeys).toContain('chains.title')
-    expect(locales.length).toBeGreaterThan(50)
+    // The shipped locale set is pinned by scripts/check-i18n.mjs; hold it here
+    // too so a shrunken checkout fails loudly instead of skipping the loop.
+    expect([...locales].sort()).toEqual(['en', 'es', 'fr'])
 
     for (const name of locales) {
       const dictionary = locale(name)

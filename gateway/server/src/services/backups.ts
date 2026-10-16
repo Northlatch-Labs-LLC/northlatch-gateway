@@ -58,7 +58,15 @@ function httpError(message: string, status: number): Error {
 // log the current operator out mid-restore). `settings` is deliberately NOT
 // here: routing strategy, the unified key and the proxy config are exactly
 // what an operator expects a backup to bring back.
-const EXCLUDED_TABLES = new Set(['users', 'sessions', 'url_tokens']);
+// The customer identity space (20260908_000002_customer_accounts_and_billing)
+// is excluded for the same reason: `customers` carries password hashes and
+// balances, `customer_sessions` carries live login tokens, and wallets,
+// payments and the ledger are financial records that only the ledger's own
+// flows should write.
+const EXCLUDED_TABLES = new Set([
+  'users', 'sessions', 'url_tokens',
+  'customers', 'customer_sessions', 'customer_wallets', 'payments', 'billing_ledger',
+]);
 
 /** `backups` is the on-disk backup index itself; dumping and restoring it
  *  would wipe the metadata that tracks the files. `migrations` is the schema
